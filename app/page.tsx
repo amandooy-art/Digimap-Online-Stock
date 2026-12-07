@@ -21,6 +21,7 @@ const categories = [
   "Mac",
   "Apple Watch",
   "AirPods",
+  "Accessories",
   "Other Apple"
 ];
 
