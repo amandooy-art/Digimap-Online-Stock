@@ -273,9 +273,11 @@ export default function Home() {
       }
     }
 
-    return [...map.values()].sort(
-      (a, b) => a.article.localeCompare(b.article)
-    );
+   return [...map.values()]
+  .filter(row => row.quantity !== 0)
+  .sort(
+    (a, b) => a.article.localeCompare(b.article)
+  );
   }, [filtered]);
 
   const totalStock = products.reduce(
@@ -446,7 +448,7 @@ export default function Home() {
             <h3>Upload Stock Position Report</h3>
 
             <p className="muted" style={{ margin: "8px 0 18px" }}>
-              XLS / XLSX · Apple devices only
+              XLS / XLSX · Apple Devices & Accessories
             </p>
 
             <input
@@ -482,20 +484,7 @@ export default function Home() {
             onChange={e => setSearch(e.target.value)}
           />
 
-          <select
-            className="input"
-            style={{ maxWidth: 220 }}
-            value={location}
-            onChange={e => setLocation(e.target.value)}
-          >
-            <option value="All">All Locations</option>
-
-            {locations.map(loc => (
-              <option key={loc} value={loc}>
-                {loc || "Unspecified"}
-              </option>
-            ))}
-          </select>
+          
         </div>
 
         <div className="filters">
