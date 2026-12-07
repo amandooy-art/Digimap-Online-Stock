@@ -13,6 +13,7 @@ export async function parseStockFile(
   file: File
 ): Promise<StockRow[]> {
   const buffer = await file.arrayBuffer();
+
   const workbook = XLSX.read(buffer, {
     type: "array"
   });
@@ -47,14 +48,25 @@ export async function parseStockFile(
 
     if (
       group !== "DEVICES" &&
-      group !== "DEVICE"
+      group !== "DEVICE" &&
+      group !== "ACCESSORIES" &&
+      group !== "ACCESSORY"
     ) continue;
 
-    const category = String(row[3] ?? "").trim();
+    const isAccessory =
+      group === "ACCESSORIES" ||
+      group === "ACCESSORY";
+
+    const rawCategory = String(row[3] ?? "").trim();
+
+    const category = isAccessory
+      ? "ACCESSORIES | " + rawCategory
+      : rawCategory;
+
     const product = String(row[4] ?? "").trim();
-    const location = String(row[9] ?? "").trim();
 
     const parts = product.split(" / ");
+
     const sku = parts.shift()?.trim() ?? "";
     const article = parts.join(" / ").trim();
 
@@ -66,21 +78,22 @@ export async function parseStockFile(
       row[7] === "" ||
       !Number.isFinite(quantity)
     ) {
-      throw new Error("Invalid Apple stock row: " + product);
+      throw new Error(
+        "Invalid Apple stock row: " + product
+      );
     }
 
-    const key = JSON.stringify([sku, location]);
-    const existing = result.get(key);
+    const existing = result.get(sku);
 
     if (existing) {
       existing.quantity += quantity;
     } else {
-      result.set(key, {
+      result.set(sku, {
         sku,
         article,
         brand,
         category,
-        location,
+        location: "",
         quantity
       });
     }
@@ -88,7 +101,7 @@ export async function parseStockFile(
 
   if (result.size === 0) {
     throw new Error(
-      "No Apple device stock found in this file."
+      "No Apple products found in this report."
     );
   }
 
@@ -98,9 +111,17 @@ export async function parseStockFile(
 export function getStockGroup(
   row: StockRow
 ): string {
-  const name = (
-    row.article + " " + row.category
-  ).toUpperCase();
+  const name = row.article.toUpperCase();
+  const category = row.category.toUpperCase();
+
+  if (category.startsWith("ACCESSORIES |")) {
+    if (name.includes("AIRPODS") &&
+        !/CASE|COVER|STRAP/.test(name)) {
+      return "AirPods";
+    }
+
+    return "Accessories";
+  }
 
   if (name.includes("IPHONE")) return "iPhone";
   if (name.includes("IPAD")) return "iPad";
